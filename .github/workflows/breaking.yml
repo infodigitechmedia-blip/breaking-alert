@@ -1,0 +1,39 @@
+name: Breaking News Alert
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'      # हर 10 मिनट (GitHub कभी-कभी 5-15 मिनट देर से चलाता है)
+  workflow_dispatch:             # Actions टैब से "Run workflow" दबाकर हाथ से भी चला सकते हैं
+
+permissions:
+  contents: write                # state.json (भेजी गई खबरों की याद) सेव करने के लिए
+
+concurrency:
+  group: breaking-alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: खबरें देखो और WhatsApp भेजो
+        env:
+          WHATSAPP_PHONE: ${{ secrets.WHATSAPP_PHONE }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          MIN_SOURCES: '3'
+          VIRAL_ALERTS: 'on'
+          MP_ALERTS: 'on'
+          ENGLISH_FALLBACK: 'on'
+        run: python alert.py
+      - name: state.json सेव करो
+        run: |
+          git config user.name "breaking-bot"
+          git config user.email "breaking-bot@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet || (git commit -m "state update" && git push)
