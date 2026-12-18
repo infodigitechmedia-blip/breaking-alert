@@ -132,6 +132,13 @@ def translate(t):
         if h and re.search(r'[ऀ-ॿ]', h): return html.unescape(h)
     except Exception as e:
         print('translate fail', e)
+    try:                                              # दूसरा रास्ता
+        q = urllib.parse.urlencode({'client': 'gtx', 'sl': 'en', 'tl': 'hi', 'dt': 't', 'q': t[:450]})
+        r = json.loads(get('https://translate.googleapis.com/translate_a/single?' + q, 20))
+        h = ''.join(x[0] for x in r[0] if x and x[0])
+        if h and re.search(r'[\u0900-\u097f]', h): return h
+    except Exception as e:
+        print('translate2 fail', e)
     return None
 
 def short(s, n=150):
